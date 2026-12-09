@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decoupling impedance lab</title>
+<style>
+  :root {
+    color-scheme: dark light;
+    --background: #0d181a;
+    --panel: #142427;
+    --ink: #f2f7f4;
+    --muted: #b3c9c3;
+    --line: #38514f;
+    --grid: #2d4444;
+    --chosen: #ffbc79;
+    --reference: #81dacc;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --background: #eef4f1;
+      --panel: #fff;
+      --ink: #182b29;
+      --muted: #475b57;
+      --line: #bacac5;
+      --grid: #dde7e4;
+      --chosen: #a8470b;
+      --reference: #146e62;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--background);
+    font: 1rem/1.52 system-ui, sans-serif;
+  }
+  main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3.5rem); }
+  h1 { margin: 0; font-size: clamp(1.85rem, 4vw, 3rem); line-height: 1.1; }
+  h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+  p { margin: .75rem 0; }
+  header > p, details { color: var(--muted); }
+  .lab {
+    margin-block: 1.5rem;
+    padding: clamp(.85rem, 3vw, 1.65rem);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+  }
+  label { display: grid; gap: .45rem; min-width: 0; }
+  label > span { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+  select, input { width: 100%; min-height: 2.25rem; font: inherit; margin: 0; }
+  select {
+    padding: .3rem .4rem;
+    border: 1px solid var(--line);
+    border-radius: .35rem;
+    color: var(--ink);
+    background: var(--panel);
+  }
+  input { accent-color: var(--chosen); }
+  output, td { font-variant-numeric: tabular-nums; }
+  label output { color: var(--chosen); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--reference); outline-offset: 3px; }
+  .legend {
+    display: flex;
+    gap: .4rem 1.2rem;
+    flex-wrap: wrap;
+    margin: 1.25rem 0 .25rem;
+    font-size: .9rem;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: .5rem; }
+  .legend span::before { content: ""; display: inline-block; width: 1.6rem; border-top: 3px solid var(--chosen); }
+  .legend .reference::before { border-top: 3px dashed var(--reference); }
+  canvas { display: block; width: 100%; height: clamp(16rem, 42vw, 26rem); }
+  table { width: 100%; border-collapse: collapse; margin-top: .4rem; }
+  caption { text-align: left; font-weight: 650; }
+  th, td { border-bottom: 1px solid var(--line); padding: .55rem .25rem; text-align: right; }
+  th:first-child { text-align: left; }
+  thead th { color: var(--muted); font-size: .87rem; vertical-align: bottom; }
+  tbody th { font-weight: 500; }
+  summary { cursor: pointer; color: var(--ink); }
+  a { color: var(--reference); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Decoupling impedance lab</h1>
+    <p>Compare one capacitor branch with a short loop and with your chosen loop inductance.</p>
+  </header>
+  <section class="lab" aria-labelledby="circuit-heading">
+    <h2 id="circuit-heading">Set the capacitor and the loop</h2>
+    <div class="controls">
+      <label>
+        Effective capacitance
+        <select id="capacitance">
+          <option value="47">47 nF</option>
+          <option value="100" selected>100 nF</option>
+          <option value="220">220 nF</option>
+          <option value="470">470 nF</option>
+          <option value="1000">1 µF</option>
+        </select>
+      </label>
+      <label for="inductance">
+        <span>Chosen loop <output id="inductance-value" for="inductance">5.0 nH</output></span>
+        <input id="inductance" type="range" min="0.8" max="12" step="0.1" value="5" aria-label="Chosen loop inductance">
+      </label>
+      <label for="frequency">
+        <span>Probe frequency <output id="frequency-value" for="frequency">100 MHz</output></span>
+        <input id="frequency" type="range" min="4" max="9" step="0.05" value="8" aria-label="Probe frequency">
+      </label>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <span>Chosen loop</span>
+      <span class="reference">Short loop (0.8 nH)</span>
+    </div>
+    <canvas id="impedance-plot" role="img"
+      aria-label="Logarithmic impedance versus frequency for two capacitor branches. The table gives numeric values.">
+      Use the table below for impedance and resonance values.
+    </canvas>
+
+    <table>
+      <caption>Branch comparison</caption>
+      <thead>
+        <tr><th scope="col">Measure</th><th scope="col">Chosen loop</th><th scope="col">Short loop</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Impedance at probe</th>
+          <td id="chosen-impedance">–</td><td id="reference-impedance">–</td>
+        </tr>
+        <tr>
+          <th scope="row">Branch resonance</th>
+          <td id="chosen-resonance">–</td><td id="reference-resonance">–</td>
+        </tr>
+      </tbody>
+    </table>
+    <noscript><p>Enable JavaScript to calculate and plot the impedance.</p></noscript>
+  </section>
+  <details>
+    <summary>Model and assumptions</summary>
+    <p>Both curves use the selected effective capacitance and a fixed equivalent series resistance of 40 mΩ. Loop inductance represents the capacitor's own inductance plus its PCB connections. These are illustrative values.</p>
+    <p>The plot shows the magnitude of a series RLC branch, |Z| = √(R² + (2πfL − 1/(2πfC))²). It excludes the regulator, other capacitors, MCU package and full board distribution network.</p>
+    <p><a href="../../research/stm32f4-decoupling.research.md">Read the STM32F405 decoupling lesson</a></p>
+  </details>
+</main>
+<script>
+  const capacitanceInput = document.getElementById("capacitance");
+  const inductanceInput = document.getElementById("inductance");
+  const frequencyInput = document.getElementById("frequency");
+  const inductanceValue = document.getElementById("inductance-value");
+  const frequencyValue = document.getElementById("frequency-value");
+  const chosenImpedance = document.getElementById("chosen-impedance");
+  const referenceImpedance = document.getElementById("reference-impedance");
+  const chosenResonance = document.getElementById("chosen-resonance");
+  const referenceResonance = document.getElementById("reference-resonance");
+  const canvas = document.getElementById("impedance-plot");
+  const context = canvas.getContext("2d");
+
+  const shortLoopInductance = 0.8e-9;
+  const seriesResistance = 0.04;
+
+  function impedance(frequency, capacitance, inductance) {
+    const omega = 2 * Math.PI * frequency;
+    return Math.hypot(seriesResistance, omega * inductance - 1 / (omega * capacitance));
+  }
+
+  function resonance(capacitance, inductance) {
+    return 1 / (2 * Math.PI * Math.sqrt(inductance * capacitance));
+  }
+
+  function formatFrequency(hertz) {
+    const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
+    if (hertz < 1e6) return formatter.format(hertz / 1e3) + " kHz";
+    if (hertz < 1e9) return formatter.format(hertz / 1e6) + " MHz";
+    return formatter.format(hertz / 1e9) + " GHz";
+  }
+
+  function formatImpedance(ohms) {
+    return ohms < 1 ? (ohms * 1e3).toFixed(1) + " mΩ" : ohms.toFixed(2) + " Ω";
+  }
+
+  function drawChart(capacitance, inductance, probeFrequency) {
+    if (!context) return;
+
+    const ratio = window.devicePixelRatio || 1;
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    const style = getComputedStyle(document.documentElement);
+    const color = name => style.getPropertyValue(name).trim();
+    const left = width < 410 ? 53 : 70;
+    const right = width - 13;
+    const top = 24;
+    const bottom = height - 40;
+    const x = frequency => left + (Math.log10(frequency) - 4) / 5 * (right - left);
+    const y = ohms => bottom - (Math.log10(ohms) + 2) / 5 * (bottom - top);
+
+    context.fillStyle = color("--muted");
+    context.strokeStyle = color("--grid");
+    context.font = "12px system-ui, sans-serif";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.textAlign = "right";
+    context.textBaseline = "middle";
+    for (let exponent = -2; exponent <= 3; exponent += 1) {
+      const ohms = 10 ** exponent;
+      const tickY = y(ohms);
+      context.fillText(ohms < 1 ? ohms * 1000 + " mΩ" : ohms + " Ω", left - 7, tickY);
+      context.moveTo(left, tickY);
+      context.lineTo(right, tickY);
+    }
+    context.textAlign = "center";
+    context.textBaseline = "top";
+    for (let exponent = 4; exponent <= 9; exponent += 1) {
+      const frequency = 10 ** exponent;
+      const tickX = x(frequency);
+      if (width >= 470 || exponent % 2 === 0 || exponent === 9) {
+        context.textAlign = exponent === 9 ? "right" : "center";
+        context.fillText(formatFrequency(frequency), tickX, bottom + 6);
+      }
+      context.moveTo(tickX, top);
+      context.lineTo(tickX, bottom);
+    }
+    context.stroke();
+
+    context.fillStyle = color("--ink");
+    context.textAlign = "left";
+    context.fillText("Impedance magnitude", left, 2);
+    context.textAlign = "center";
+    context.fillText("Frequency", (left + right) / 2, bottom + 24);
+
+    const probeX = x(probeFrequency);
+    context.strokeStyle = color("--muted");
+    context.setLineDash([2, 4]);
+    context.beginPath();
+    context.moveTo(probeX, top);
+    context.lineTo(probeX, bottom);
+    context.stroke();
+
+    const series = [
+      { inductance, color: color("--chosen"), dash: [] },
+      { inductance: shortLoopInductance, color: color("--reference"), dash: [6, 5] },
+    ];
+    for (const branch of series) {
+      context.strokeStyle = branch.color;
+      context.lineWidth = 2.5;
+      context.setLineDash(branch.dash);
+      context.beginPath();
+      context.moveTo(x(1e4), y(impedance(1e4, capacitance, branch.inductance)));
+      for (let sample = 1; sample <= 400; sample += 1) {
+        const frequency = 10 ** (4 + 5 * sample / 400);
+        context.lineTo(x(frequency), y(impedance(frequency, capacitance, branch.inductance)));
+      }
+      context.stroke();
+
+      context.fillStyle = branch.color;
+      context.beginPath();
+      context.arc(probeX, y(impedance(probeFrequency, capacitance, branch.inductance)), 4, 0, 2 * Math.PI);
+      context.fill();
+    }
+  }
+
+  function update() {
+    const capacitance = Number(capacitanceInput.value) * 1e-9;
+    const inductance = Number(inductanceInput.value) * 1e-9;
+    const frequency = 10 ** Number(frequencyInput.value);
+
+    inductanceValue.value = Number(inductanceInput.value).toFixed(1) + " nH";
+    frequencyValue.value = formatFrequency(frequency);
+    inductanceInput.setAttribute("aria-valuetext", inductanceValue.value);
+    frequencyInput.setAttribute("aria-valuetext", frequencyValue.value);
+    chosenImpedance.textContent = formatImpedance(impedance(frequency, capacitance, inductance));
+    referenceImpedance.textContent = formatImpedance(impedance(frequency, capacitance, shortLoopInductance));
+    chosenResonance.textContent = formatFrequency(resonance(capacitance, inductance));
+    referenceResonance.textContent = formatFrequency(resonance(capacitance, shortLoopInductance));
+
+    drawChart(capacitance, inductance, frequency);
+  }
+
+  for (const input of [capacitanceInput, inductanceInput, frequencyInput]) {
+    input.addEventListener("input", update);
+  }
+  new ResizeObserver(update).observe(canvas);
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", update);
+  update();
+</script>
+</body>
+</html>

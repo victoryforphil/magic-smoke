@@ -1,0 +1,10 @@
+# KiCad workstation files and editor backups
+*.kicad_prl
+~*.lck
+*-backups/
+*.kicad_sch-bak
+*.kicad_pcb-bak
+fp-info-cache
+
+.DS_Store
+docs/artifacts/ee-tech-tree/node_modules/
