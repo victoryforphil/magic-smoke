@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Lab") (type "KiCad") (uri "${KIPRJMOD}/Lab.pretty") (options "") (descr "Magic Smoke KiCad library lab"))
+)

@@ -26,6 +26,11 @@ Take an open question, add sources, and publish a note in `docs/research/<topic>
 - [ ] How do timer channels and DMA assignments constrain an ArduPilot hardware definition?
 - [ ] How do an IMU's mounting, orientation, and SPI wiring affect flight-controller measurements?
 
+## KiCad libraries
+
+- [x] How do I create and check a symbol, footprint, and 3D model against the exact package? [STM32F051 library lab](research/kicad-library-authoring.research.md)
+- [ ] How do lead tolerance, solder fillets, stencil design, and thermal-pad voiding affect a production QFN footprint?
+
 ## AM32-style brushless motor control
 
 - [x] How does back-EMF tell a sensorless ESC when to commutate? [AM32 v2.22 lesson](research/am32-sensorless-commutation.research.md)
