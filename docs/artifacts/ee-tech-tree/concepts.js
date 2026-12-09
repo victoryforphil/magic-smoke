@@ -1,10 +1,13 @@
-const TRACKS = [
+export const TRACKS = [
   { id: "power", name: "Power & layout" },
   { id: "control", name: "Control & firmware" },
   { id: "motor", name: "Motor drive" },
+  { id: "commutation", name: "Sensorless commutation" },
 ];
 
-const CONCEPTS = [
+const MOTOR_LESSON = "../../research/am32-sensorless-commutation.research.md";
+
+export const CONCEPTS = [
   {
     id: "current",
     track: "power",
@@ -38,6 +41,7 @@ const CONCEPTS = [
     requires: ["decoupling"],
     links: [
       ["Compare placements in the lesson", "../../research/stm32f4-decoupling.research.md"],
+      ["Run the impedance lab", "../stm32f4-decoupling/impedance-lab.html"],
       ["Explore follow-up questions", "../../topics.md"],
     ],
   },
@@ -59,7 +63,10 @@ const CONCEPTS = [
     description: "A symbol describes electrical connections. A footprint defines the physical pads. Their numbering ties the schematic to the copper.",
     practice: "Draw a small supply and LED circuit. Assign footprints, cross-check the LED pad numbers against its datasheet and resolve the ERC findings.",
     requires: [],
-    links: [["Start the KiCad exercise", "../../research/kicad-first-board.research.md"]],
+    links: [
+      ["Start the KiCad exercise", "../../research/kicad-first-board.research.md"],
+      ["Build a symbol, footprint and 3D model", "../../research/kicad-library-authoring.research.md"],
+    ],
   },
   {
     id: "usb",
@@ -102,7 +109,77 @@ const CONCEPTS = [
     description: "Each motor phase meets a half bridge. The ESC switches the phases in sequence and can observe the floating phase to infer rotor position.",
     practice: "Trace one six-step commutation state. Label the driven and floating phases and explain why both switches in one half bridge must avoid conducting together.",
     requires: [],
-    links: [["Read the AM32 hardware notes", "../../ext/am32/hardware-design.ext.md"]],
+    links: [["Read the six-step example", MOTOR_LESSON], ["Read the AM32 hardware notes", "../../ext/am32/hardware-design.ext.md"]],
+  },
+  {
+    id: "gate-drive",
+    track: "motor",
+    title: "Gate drive & dead time",
+    summary: "Switch a half bridge cleanly",
+    description: "A gate driver charges and discharges each MOSFET gate. Dead time keeps the high and low switches from overlapping, while a bootstrap supply can follow the high-side source.",
+    practice: "Mark gate-to-source voltage, the bootstrap charge path, and the both-off window on one half-bridge sketch.",
+    requires: ["bridge"],
+    links: [["Study the AM32 gate-drive circuit", "../../ext/am32/hardware-design.ext.md"]],
+  },
+  {
+    id: "pwm",
+    track: "motor",
+    title: "PWM & freewheeling",
+    summary: "Follow winding current",
+    description: "PWM varies the average voltage applied during a commutation state. Inductive current can keep flowing when a drive switch opens, through a diode or a controlled MOSFET path.",
+    practice: "For one six-step state, sketch the energizing and freewheeling loops. Identify which phase the firmware can observe.",
+    requires: ["gate-drive"],
+    links: [["Read the phase-drive lesson", MOTOR_LESSON]],
+  },
+  {
+    id: "waveforms",
+    track: "motor",
+    title: "Switching waveforms",
+    summary: "Identify edges and ringing",
+    description: "The gate, phase, and bus traces describe different parts of the same switching event. Probe geometry and switching-loop inductance both matter.",
+    practice: "Annotate expected traces for one switch event. Mark the probe reference or differential probe requirement, PWM off-time, and where to look for overshoot.",
+    requires: ["pwm", "impedance"],
+    links: [["Review the commutation loop", "../../ext/am32/hardware-design.ext.md"]],
+  },
+  {
+    id: "back-emf",
+    track: "commutation",
+    title: "Back-EMF",
+    summary: "Use the motor as a sensor",
+    description: "A rotating motor induces voltage in its windings. In six-step drive, the temporarily undriven phase lets the ESC observe that voltage once the winding current settles.",
+    practice: "Draw the three phase voltages for one electrical cycle. Label which phase is observed in two neighboring sectors and predict how its voltage changes with speed.",
+    requires: ["bridge"],
+    links: [["Start the back-EMF lesson", MOTOR_LESSON]],
+  },
+  {
+    id: "zero-cross",
+    track: "commutation",
+    title: "Virtual neutral",
+    summary: "Detect a zero crossing",
+    description: "The comparator observes the floating phase relative to a reference. A resistor network can approximate the motor neutral when its star point is inaccessible.",
+    practice: "Use three attenuated phase voltages to estimate the virtual neutral. Mark where the floating phase crosses that reference and give its expected slope.",
+    requires: ["back-emf"],
+    links: [["Read the comparator and timing notes", MOTOR_LESSON]],
+  },
+  {
+    id: "timing",
+    track: "commutation",
+    title: "Blanking & advance",
+    summary: "Decide when to switch next",
+    description: "Blanking masks unwanted events after switching. The accepted zero crossing helps predict the next commutation, and advance moves that timing relative to the nominal delay.",
+    practice: "Use the lesson’s electrical-speed example to compute the ideal zero-crossing delay. Mark the blanking interval and sketch how positive advance changes the switch time.",
+    requires: ["zero-cross", "pwm"],
+    links: [["Work the AM32 timing example", MOTOR_LESSON]],
+  },
+  {
+    id: "startup",
+    track: "commutation",
+    title: "Startup & sync loss",
+    summary: "From open loop to feedback",
+    description: "Back-EMF may be too small to detect at standstill. Startup establishes rotor motion before feedback becomes reliable. Missed or false crossings can make the timing lose sync.",
+    practice: "Sketch the transition to closed-loop commutation. Compare expected traces for a weak crossing, an overcurrent shutdown, and a supply brownout.",
+    requires: ["timing"],
+    links: [["Read startup and recovery", MOTOR_LESSON]],
   },
   {
     id: "am32",
@@ -134,4 +211,38 @@ const CONCEPTS = [
     requires: ["dshot", "host"],
     links: [["Open the first-board task", "../../tasks/am32-single-channel.task.md"]],
   },
+  {
+    id: "motor-review",
+    track: "commutation",
+    title: "Explain a motor trace",
+    summary: "Motor-control capstone",
+    description: "Combine the command stream, switching behavior and back-EMF timing to explain a symptom from a low-energy bench run or an existing capture.",
+    practice: "Pick one start or stop capture. Annotate command, supply, and phase behavior, state your diagnosis, and propose a discriminating check. Use an existing capture to study loss of sync.",
+    requires: ["esc", "startup", "waveforms"],
+    links: [["Use the signal interpretation exercises", MOTOR_LESSON], ["Review the bench plan", "../../projects/am32-single-channel/rev-a.plan.md"]],
+  },
 ];
+
+export const POSITIONS = {
+  start: [485, 0],
+  current: [0, 120],
+  kicad: [485, 120],
+  bridge: [955, 120],
+  decoupling: [0, 240],
+  usb: [300, 240],
+  am32: [565, 270],
+  "gate-drive": [820, 240],
+  "back-emf": [1090, 240],
+  impedance: [0, 370],
+  stm32: [300, 390],
+  pwm: [820, 370],
+  "zero-cross": [1090, 370],
+  rails: [60, 505],
+  dshot: [575, 510],
+  waveforms: [820, 505],
+  timing: [1080, 510],
+  host: [295, 640],
+  startup: [1000, 640],
+  esc: [580, 760],
+  "motor-review": [790, 895],
+};
